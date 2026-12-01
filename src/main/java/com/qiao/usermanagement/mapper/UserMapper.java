@@ -1,12 +1,13 @@
 package com.qiao.usermanagement.mapper;
 
 import com.qiao.usermanagement.entity.UserEntity;
-import com.qiao.usermanagement.model.User;
+import com.qiao.usermanagement.model.UserRequest;
+import com.qiao.usermanagement.model.UserResponse;
 
 public class UserMapper {
 
-    public static User toModel(UserEntity entity) {
-        return new User(
+    public static UserResponse toResponse(UserEntity entity) {
+        return new UserResponse(
                 entity.getId(),
                 entity.getName(),
                 entity.getEmail(),
@@ -14,11 +15,11 @@ public class UserMapper {
         );
     }
 
-    public static UserEntity toEntity(User user) {
+    public static UserEntity toEntity(UserRequest request) {
         UserEntity entity = new UserEntity();
-        entity.setName(user.name());
-        entity.setEmail(user.email());
-        entity.setAge(user.age());
+        entity.setName(request.name());
+        entity.setEmail(request.email());
+        entity.setAge(request.age());
 
         return entity;
     }

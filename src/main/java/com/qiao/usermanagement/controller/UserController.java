@@ -1,18 +1,16 @@
 package com.qiao.usermanagement.controller;
 
 import com.qiao.usermanagement.common.ApiResponse;
-import com.qiao.usermanagement.model.User;
+import com.qiao.usermanagement.model.UserRequest;
+import com.qiao.usermanagement.model.UserResponse;
 import com.qiao.usermanagement.service.UserService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/users")
@@ -25,7 +23,7 @@ public class UserController {
     }
 
     @GetMapping("/{id}")
-    public ApiResponse<User> getUser(@PathVariable Long id) {
+    public ApiResponse<UserResponse> getUser(@PathVariable Long id) {
 
         return ApiResponse.success(
                 userService.getUser(id)
@@ -33,9 +31,9 @@ public class UserController {
     }
 
     @PostMapping
-    public ResponseEntity<ApiResponse<User>> createUser(@Valid @RequestBody User user) {
+    public ResponseEntity<ApiResponse<UserResponse>> createUser(@Valid @RequestBody UserRequest user) {
 
-        User createdUser = userService.createUser(user);
+        UserResponse createdUser = userService.createUser(user);
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(
@@ -46,8 +44,8 @@ public class UserController {
     }
 
     @PutMapping("/{id}")
-    public ApiResponse<User> updateUser(@Valid @PathVariable Long id,
-                                        @RequestBody User user) {
+    public ApiResponse<UserResponse> updateUser(@Valid @PathVariable Long id,
+                                                @RequestBody UserRequest user) {
 
         return ApiResponse.success(
                 "User updated successfully",
@@ -63,7 +61,7 @@ public class UserController {
     }
 
     @GetMapping
-    public ApiResponse<Page<User>> getUsers(
+    public ApiResponse<Page<UserResponse>> getUsers(
             @RequestParam(defaultValue = "0")
             @Min(0)
             int page,
@@ -79,6 +77,17 @@ public class UserController {
 
         return ApiResponse.success(
                 userService.getUsers(page, size, sortBy, direction)
+        );
+    }
+
+
+    @GetMapping("/search")
+    public ApiResponse<UserResponse> getUserByEmail(
+            @RequestParam String email
+    ){
+
+        return ApiResponse.success(
+                userService.getUserByEmail(email)
         );
     }
 }

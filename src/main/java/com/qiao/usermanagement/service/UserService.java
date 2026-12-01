@@ -1,24 +1,25 @@
 package com.qiao.usermanagement.service;
 
-import com.qiao.usermanagement.model.User;
+import com.qiao.usermanagement.model.UserRequest;
+import com.qiao.usermanagement.model.UserResponse;
 import org.springframework.data.domain.Page;
-
-import java.util.List;
 
 public interface UserService {
 
-    User getUser(Long id);
+    UserResponse getUser(Long id);
 
-    User createUser(User user);
+    UserResponse createUser(UserRequest user);
 
-    User updateUser(Long id, User user);
+    UserResponse updateUser(Long id, UserRequest user);
 
     void deleteUser(Long id);
 
-    Page<User> getUsers(
+    Page<UserResponse> getUsers(
             int page
             , int size
             , String sortBy
             , String direction
     );
+
+    UserResponse getUserByEmail(String email);
 }

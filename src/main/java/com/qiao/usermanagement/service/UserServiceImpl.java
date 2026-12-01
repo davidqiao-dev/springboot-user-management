@@ -3,7 +3,8 @@ package com.qiao.usermanagement.service;
 import com.qiao.usermanagement.entity.UserEntity;
 import com.qiao.usermanagement.exception.UserNotFoundException;
 import com.qiao.usermanagement.mapper.UserMapper;
-import com.qiao.usermanagement.model.User;
+import com.qiao.usermanagement.model.UserRequest;
+import com.qiao.usermanagement.model.UserResponse;
 import com.qiao.usermanagement.repository.UserRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
@@ -26,8 +27,8 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    @Cacheable(value = "users", key = "#id")
-    public User getUser(Long id) {
+    @Cacheable(value = "users", key = "#p0")
+    public UserResponse getUser(Long id) {
 
         System.out.println("loading user from database...");
         log.info("loading user {} from database...", id);
@@ -35,21 +36,22 @@ public class UserServiceImpl implements UserService {
         UserEntity entity = repository.findById(id).orElseThrow(
                 () -> new UserNotFoundException(id)
         );
-        return UserMapper.toModel(entity);
+//        log.info("getUser return time:: " + System.nanoTime());
+        return UserMapper.toResponse(entity);
     }
 
     @Override
-    public User createUser(User user) {
+    public UserResponse createUser(UserRequest user) {
 
         UserEntity entity = repository.save(
                 UserMapper.toEntity(user)
         );
-        return UserMapper.toModel(entity);
+        return UserMapper.toResponse(entity);
     }
 
     @Override
     @CachePut(value = "users", key = "#id")
-    public User updateUser(Long id, User user) {
+    public UserResponse updateUser(Long id, UserRequest user) {
 
         UserEntity updateUser = repository.findById(id).orElseThrow(
                 () -> new UserNotFoundException(id)
@@ -58,7 +60,7 @@ public class UserServiceImpl implements UserService {
         updateUser.setEmail(user.email());
         updateUser.setAge(user.age());
 
-        return UserMapper.toModel(repository.save(updateUser));
+        return UserMapper.toResponse(repository.save(updateUser));
     }
 
     @Override
@@ -73,7 +75,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public Page<User> getUsers(
+    public Page<UserResponse> getUsers(
             int page
             , int size
             , String sortBy
@@ -87,7 +89,16 @@ public class UserServiceImpl implements UserService {
         Pageable pageable = PageRequest.of(page, size, sort);
 
         return repository.findAll(pageable)
-                .map(UserMapper::toModel)
+                .map(UserMapper::toResponse)
+                ;
+    }
+
+    @Override
+    public UserResponse getUserByEmail(String email) {
+        return UserMapper.toResponse(
+                repository.findByEmail(email)
+                        .orElseThrow(() -> new UserNotFoundException(email))
+        )
                 ;
     }
 

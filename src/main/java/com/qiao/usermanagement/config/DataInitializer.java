@@ -1,7 +1,7 @@
 package com.qiao.usermanagement.config;
 
 import com.qiao.usermanagement.mapper.UserMapper;
-import com.qiao.usermanagement.model.User;
+import com.qiao.usermanagement.model.UserRequest;
 import com.qiao.usermanagement.repository.UserRepository;
 import jakarta.annotation.PostConstruct;
 import org.springframework.stereotype.Component;
@@ -18,8 +18,7 @@ public class DataInitializer {
     public void init() {
         if (!userRepository.existsByEmail("david@example.com")) {
             userRepository.save(
-                    UserMapper.toEntity(new User(
-                                    null,
+                    UserMapper.toEntity(new UserRequest(
                                     "David",
                                     "david@example.com",
                                     45
@@ -30,8 +29,7 @@ public class DataInitializer {
 
         if (!userRepository.existsByEmail("tom@example.com")) {
             userRepository.save(
-                    UserMapper.toEntity(new User(
-                                    null,
+                    UserMapper.toEntity(new UserRequest(
                                     "Tom",
                                     "tom@example.com",
                                     30

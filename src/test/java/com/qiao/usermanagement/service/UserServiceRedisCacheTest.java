@@ -1,22 +1,32 @@
 package com.qiao.usermanagement.service;
 
+import com.qiao.usermanagement.config.RedisRetry;
 import com.qiao.usermanagement.entity.UserEntity;
-import com.qiao.usermanagement.model.User;
+import com.qiao.usermanagement.model.UserRequest;
+import com.qiao.usermanagement.model.UserResponse;
 import com.qiao.usermanagement.repository.UserRepository;
+import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.aop.support.AopUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
+import org.springframework.context.ApplicationContext;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+
+import java.util.Objects;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 @SpringBootTest
+@Slf4j
 public class UserServiceRedisCacheTest {
 
     @Autowired
@@ -31,11 +41,7 @@ public class UserServiceRedisCacheTest {
     private Long userId;
 
     @BeforeEach
-    void clearCache() {
-        Cache cache = cacheManager.getCache("user");
-        if (cache != null) {
-            cache.clear();
-        }
+    void setup() {
 
         UserEntity saved = repository.save(
                 new UserEntity(
@@ -44,67 +50,90 @@ public class UserServiceRedisCacheTest {
                         18
                 )
         );
+
         userId = saved.getId();
     }
 
     @AfterEach
     void cleanDB() {
-        repository.deleteById(userId);
+        if (repository.existsById(userId)) {
+            service.deleteUser(userId);
+
+        }
     }
 
     @Test
     void shouldPutUserIntoCache() {
 
-        User user = service.getUser(userId);
-        assertThat(user).isNotNull();
+        UserResponse user = service.getUser(userId);
 
-        Cache.ValueWrapper wrapper = cacheManager
+        assertThat(user).isNotNull();
+        Cache.ValueWrapper wrapper = RedisRetry.execute(() -> cacheManager
                 .getCache("users")
-                .get(userId);
+                .get(userId), Objects::nonNull);
+
 
         assertThat(wrapper).isNotNull();
         assertThat(wrapper.get()).isEqualTo(user);
     }
 
+
     @Test
     void shouldUpdateCacheAfterUpdate() {
 
         service.getUser(userId);
-
-        User updatedUser = new User(
-                userId,
+        UserRequest updatedUser = new UserRequest(
                 "Updated Name",
                 "updated@test.com",
                 29
         );
 
-        service.updateUser(userId, updatedUser);
+        UserResponse result = service.updateUser(userId, updatedUser);
 
-        User cachedUser = (User) cacheManager
-                .getCache("users")
-                .get(userId)
-                .get();
+        UserResponse cachedUser = RedisRetry.execute(
+                () -> (UserResponse) cacheManager
+                        .getCache("users")
+                        .get(userId)
+                        .get()
+                ,
+                u -> u != null && u.name().equals(updatedUser.name())
+        );
 
+
+        assertThat(cachedUser)
+                .isNotNull()
+        ;
         assertThat(cachedUser.name())
-                .isEqualTo("Updated Name")
+                .isEqualTo(updatedUser.name())
         ;
 
         assertThat(cachedUser.email())
-                .isEqualTo("updated@test.com")
+                .isEqualTo(updatedUser.email())
         ;
     }
 
+
     @Test
     void shouldRemoveCacheAfterDelete() {
+        Cache cache = cacheManager.getCache("users");
 
-        service.getUser(userId);
-
-        assertThat(cacheManager.getCache("users").get(userId))
-                .isNotNull();
+        UserResponse user = service.getUser(userId);
+        RedisRetry.execute(
+                () -> cache.get(userId)
+                ,
+                Objects::nonNull
+        );
+        assertThat(cache.get(userId)).isNotNull();
 
         service.deleteUser(userId);
 
-        assertThat(cacheManager.getCache("users").get(userId))
+        RedisRetry.execute(
+                () -> cacheManager.getCache("users").get(userId)
+                ,
+                Objects::isNull
+        );
+
+        assertThat(cache.get(userId))
                 .isNull();
 
     }

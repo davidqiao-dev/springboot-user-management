@@ -2,10 +2,10 @@ package com.qiao.usermanagement.repository;
 
 import com.qiao.usermanagement.entity.UserEntity;
 import jakarta.persistence.Column;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
-import org.springframework.boot.test.context.SpringBootTest;
 
 import java.lang.reflect.Field;
 
@@ -17,6 +17,19 @@ public class UserRepositoryIntegrationTest {
     @Autowired
     private UserRepository repository;
 
+    private UserEntity createdUser;
+
+    @AfterEach
+    public void tearDown() {
+
+        if (createdUser != null) {
+            
+            repository.delete(createdUser);
+
+        }
+    }
+
+
     @Test
     void shouldPersistAndLoadUser() {
         UserEntity user = new UserEntity();
@@ -25,19 +38,19 @@ public class UserRepositoryIntegrationTest {
         user.setEmail("david@example.com");
         user.setAge(45);
 
-        UserEntity savedUser = repository.save(user);
+        createdUser = repository.save(user);
 
-        Long id = savedUser.getId();
+        Long id = createdUser.getId();
 
         UserEntity loadedUser = repository.findById(id).orElseThrow();
 
         assertThat(loadedUser.getId()).isEqualTo(id);
 
-        assertThat(loadedUser.getName()).isEqualTo("David");
+        assertThat(loadedUser.getName()).isEqualTo(user.getName());
 
-        assertThat(loadedUser.getEmail()).isEqualTo("david@example.com");
+        assertThat(loadedUser.getEmail()).isEqualTo(user.getEmail());
 
-        assertThat(loadedUser.getAge()).isEqualTo(45);
+        assertThat(loadedUser.getAge()).isEqualTo(user.getAge());
     }
 
     @Test
@@ -48,8 +61,8 @@ public class UserRepositoryIntegrationTest {
         user.setEmail("tom@example.com");
         user.setAge(30);
 
-        UserEntity savedUser = repository.save(user);
-        assertThat(savedUser.getId()).isNotNull();
+        createdUser = repository.save(user);
+        assertThat(createdUser.getId()).isNotNull();
     }
 
     @Test
@@ -63,7 +76,7 @@ public class UserRepositoryIntegrationTest {
         user2.setEmail("duplicate@example.com");
         user2.setAge(30);
 
-        repository.save(user1);
+        createdUser = repository.save(user1);
 
         assertThrows(Exception.class, () -> repository.save(user2));
     }
@@ -74,8 +87,8 @@ public class UserRepositoryIntegrationTest {
         user.setName("A".repeat(100));
         user.setEmail("length@example.com");
         user.setAge(20);
-        UserEntity savedUser = repository.save(user);
-        assertThat(savedUser).isNotNull();
+        createdUser = repository.save(user);
+        assertThat(createdUser).isNotNull();
 
     }
 

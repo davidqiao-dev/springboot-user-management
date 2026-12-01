@@ -1,11 +1,22 @@
 package com.qiao.usermanagement.controller;
 
+import com.jayway.jsonpath.JsonPath;
+import com.qiao.usermanagement.entity.UserEntity;
+import com.qiao.usermanagement.exception.UserNotFoundException;
+import com.qiao.usermanagement.mapper.UserMapper;
+import com.qiao.usermanagement.model.UserRequest;
+import com.qiao.usermanagement.model.UserResponse;
+import com.qiao.usermanagement.repository.UserRepository;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import tools.jackson.databind.ObjectMapper;
+
+import java.util.concurrent.ThreadLocalRandom;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -18,85 +29,133 @@ class UserControllerIntegrationTest {
     @Autowired
     private MockMvc mockMvc;
 
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    private UserEntity userEntity;
+
+    private UserResponse userResponse;
+
+    private UserRequest userRequest;
+
+    private void setRequest() {
+        if (userRequest == null) {
+            userRequest = new UserRequest("Alice"
+                    , "alice" + System.nanoTime() + "@test.com"
+                    , 29
+            );
+        }
+    }
+
+    private void createUser() throws Exception {
+        setRequest();
+        if (userRepository.existsByEmail(userRequest.email())) {
+            userEntity = userRepository.findByEmail(userRequest.email())
+                    .orElseThrow(() -> new UserNotFoundException(userRequest.email()))
+            ;
+            userResponse = UserMapper.toResponse(userEntity);
+        }
+
+        if (userResponse == null) {
+            UserEntity userEntity = UserMapper.toEntity(userRequest);
+            userResponse = UserMapper.toResponse(userRepository.save(userEntity));
+        }
+
+    }
+
+    @AfterEach
+    void tearDown() {
+
+        if (userResponse != null) {
+
+            userRepository.deleteById(userResponse.id());
+
+        }
+    }
+
     @Test
     void testGetUser() throws Exception {
-
-        mockMvc.perform(get("/users/1"))
+        createUser();
+        mockMvc.perform(get("/users/" + userResponse.id()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(1))
-                .andExpect(jsonPath("$.name").value("David"))
-                .andExpect(jsonPath("$.email").value("david@example.com"))
-                .andExpect(jsonPath("$.age").value(45));
+                .andExpect(jsonPath("$.data.id").value(userResponse.id()))
+                .andExpect(jsonPath("$.data.name").value(userResponse.name()))
+                .andExpect(jsonPath("$.data.email").value(userResponse.email()))
+                .andExpect(jsonPath("$.data.age").value(userResponse.age()))
+        ;
+
     }
 
     @Test
     void testCreateUser() throws Exception {
-
-        String requestBody = """
-                {
-                "id":1,
-                "name":"David",
-                "email":"david@example.com",
-                "age":45
-                }
-                """;
-
+        setRequest();
         mockMvc.perform(
                         post("/users")
                                 .contentType(MediaType.APPLICATION_JSON)
-                                .content(requestBody))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.name").value("David"))
-                .andExpect(jsonPath("$.email").value("david@example.com"))
-                .andExpect(jsonPath("$.age").value(45));
+                                .content(objectMapper.writeValueAsString(userRequest))
+                )
+                .andExpect(status().is2xxSuccessful())
+                .andExpect(jsonPath("$.data.name").value(userRequest.name()))
+                .andExpect(jsonPath("$.data.email").value(userRequest.email()))
+                .andExpect(jsonPath("$.data.age").value(userRequest.age()))
+                .andExpect(jsonPath("$.data.id").exists())
+                .andDo(result -> {
+                            String body = result.getResponse().getContentAsString();
+                            Long id = JsonPath.parse(body).read("$.data.id", Long.class);
+                            userRepository.deleteById(id);
+                        }
+
+                )
+        ;
     }
 
     @Test
     void testUpdateUser() throws Exception {
+        createUser();
+        long now = System.nanoTime();
+        int age = ThreadLocalRandom.current().nextInt(18, 80);
 
-        String requestBody = """
-                {
-                "id":1,
-                "name":"David Qiao",
-                "email":"david@example.com",
-                "age":46
-                }
-                """;
+        userRequest = new UserRequest("Update"
+                , "update" + now + "@test.com"
+                , age);
+
+        String requestBody = objectMapper.writeValueAsString(userRequest);
 
         mockMvc.perform(
-                        put("/users/1")
+                        put("/users/" + userResponse.id())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(requestBody))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(1))
-                .andExpect(jsonPath("$.name").value("David Qiao"))
-                .andExpect(jsonPath("$.age").value(46));
+                .andExpect(jsonPath("$.data.id").value(userResponse.id()))
+                .andExpect(jsonPath("$.data.name").value(userRequest.name()))
+                .andExpect(jsonPath("$.data.email").value(userRequest.email()))
+                .andExpect(jsonPath("$.data.age").value(age))
+        ;
     }
 
     @Test
     void testDeleteUser() throws Exception {
-
+        createUser();
         mockMvc.perform(
-                        delete("/users/1"))
-                .andExpect(status().isNoContent());
+                        delete("/users/" + userResponse.id())
+                )
+                .andExpect(status().isNoContent())
+        ;
     }
 
     @Test
     void shouldFailValidation() throws Exception {
 
-        String requestBody = """
-                {
-                "id":1,
-                "name":"",
-                "email":"david@example.com",
-                "age":46
-                }
-                """;
+        setRequest();
+        userRequest = new UserRequest("", userRequest.email(), userRequest.age());
 
         mockMvc.perform(
                         post("/users")
                                 .contentType(MediaType.APPLICATION_JSON)
-                                .content(requestBody))
+                                .content(objectMapper.writeValueAsString(userRequest)))
                 .andExpect(status().isBadRequest());
     }
 
@@ -106,9 +165,7 @@ class UserControllerIntegrationTest {
                         get("/users")
                 )
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].name")
-                        .value("David")
-                )
+                .andExpect(jsonPath("$.data.content.[0]").exists())
         ;
     }
 
