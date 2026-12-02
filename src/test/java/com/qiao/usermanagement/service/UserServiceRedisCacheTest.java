@@ -2,6 +2,7 @@ package com.qiao.usermanagement.service;
 
 import com.qiao.usermanagement.config.RedisRetry;
 import com.qiao.usermanagement.entity.UserEntity;
+import com.qiao.usermanagement.exception.UserNotFoundException;
 import com.qiao.usermanagement.model.UserRequest;
 import com.qiao.usermanagement.model.UserResponse;
 import com.qiao.usermanagement.repository.UserRepository;
@@ -22,6 +23,8 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import java.util.Objects;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
@@ -147,5 +150,29 @@ public class UserServiceRedisCacheTest {
                 repository,
                 times(1)
         ).findById(userId);
+    }
+
+    @Test
+    void shouldCacheNullUser() {
+
+        assertThatThrownBy(
+                () -> service.getUser(999999L)
+        )
+                .isInstanceOf(UserNotFoundException.class)
+        ;
+
+        assertThrows(UserNotFoundException.class, () -> service.getUser(999999L));
+
+        assertThatThrownBy(
+                () -> service.getUser(999999L)
+        )
+                .isInstanceOf(UserNotFoundException.class)
+        ;
+
+        verify(
+                repository,
+                times(1)
+        ).findById(999999L);
+
     }
 }

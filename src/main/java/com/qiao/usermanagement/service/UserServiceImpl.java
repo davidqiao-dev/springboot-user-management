@@ -1,5 +1,7 @@
 package com.qiao.usermanagement.service;
 
+import com.qiao.usermanagement.cache.CachedUser;
+import com.qiao.usermanagement.cache.CachedUserMapper;
 import com.qiao.usermanagement.entity.UserEntity;
 import com.qiao.usermanagement.exception.UserNotFoundException;
 import com.qiao.usermanagement.mapper.UserMapper;
@@ -16,28 +18,56 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
+import java.util.Optional;
+
 @Service
 @Slf4j
 public class UserServiceImpl implements UserService {
 
     private final UserRepository repository;
 
-    public UserServiceImpl(UserRepository repository) {
+    private final UserCacheService userCacheService;
+
+    public UserServiceImpl(
+            UserRepository repository,
+            UserCacheService userCacheService
+    ) {
+
         this.repository = repository;
+        this.userCacheService = userCacheService;
     }
 
     @Override
     @Cacheable(value = "users", key = "#p0")
     public UserResponse getUser(Long id) {
 
+
+        Optional<CachedUser> cached = userCacheService.get(id);
+        if (cached.isPresent()) {
+            CachedUser cachedUser = cached.get();
+
+            if (!cachedUser.exists()) {
+                throw new UserNotFoundException(id);
+            }
+
+            return CachedUserMapper.toUser(cachedUser);
+        }
+
         System.out.println("loading user from database...");
         log.info("loading user {} from database...", id);
+        Optional<UserEntity> userEntity = repository.findById(id);
 
-        UserEntity entity = repository.findById(id).orElseThrow(
-                () -> new UserNotFoundException(id)
-        );
-//        log.info("getUser return time:: " + System.nanoTime());
-        return UserMapper.toResponse(entity);
+        if (userEntity.isEmpty()) {
+            userCacheService.put(CachedUserMapper.fromNull(id));
+
+            throw new UserNotFoundException(id);
+        }
+
+        UserResponse userResponse = UserMapper.toResponse(userEntity.get());
+
+        userCacheService.put(CachedUserMapper.fromUser(userResponse));
+
+        return userResponse;
     }
 
     @Override
