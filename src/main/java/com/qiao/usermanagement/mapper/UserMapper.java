@@ -11,12 +11,15 @@ public class UserMapper {
                 entity.getId(),
                 entity.getName(),
                 entity.getEmail(),
-                entity.getAge()
+                entity.getAge(),
+                entity.getCreatedAt(),
+                entity.getUpdatedAt()
         );
     }
 
     public static UserEntity toEntity(UserRequest request) {
         UserEntity entity = new UserEntity();
+
         entity.setName(request.name());
         entity.setEmail(request.email());
         entity.setAge(request.age());

@@ -23,7 +23,7 @@ public class UserRepositoryIntegrationTest {
     public void tearDown() {
 
         if (createdUser != null) {
-            
+
             repository.delete(createdUser);
 
         }
@@ -101,5 +101,18 @@ public class UserRepositoryIntegrationTest {
 
         assertThat(column.unique()).isTrue();
         assertThat(column.nullable()).isFalse();
+    }
+
+    @Test
+    void shouldPopulateAuditFields() {
+        UserEntity entity = new UserEntity();
+        entity.setName("David");
+        entity.setEmail("david" + System.nanoTime() + "@example.com");
+        entity.setAge(45);
+
+        createdUser = repository.save(entity);
+
+        assertThat(createdUser.getCreatedAt()).isNotNull();
+        assertThat(createdUser.getUpdatedAt()).isNotNull();
     }
 }
