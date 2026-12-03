@@ -2,12 +2,15 @@ package com.qiao.usermanagement.service;
 
 import com.qiao.usermanagement.cache.CachedUser;
 import com.qiao.usermanagement.cache.CachedUserMapper;
+import com.qiao.usermanagement.dto.UserSearchRequest;
+import com.qiao.usermanagement.dto.UserUpdateReq;
 import com.qiao.usermanagement.entity.UserEntity;
 import com.qiao.usermanagement.exception.UserNotFoundException;
 import com.qiao.usermanagement.mapper.UserMapper;
-import com.qiao.usermanagement.model.UserRequest;
-import com.qiao.usermanagement.model.UserResponse;
+import com.qiao.usermanagement.dto.UserCreateReq;
+import com.qiao.usermanagement.dto.UserResponse;
 import com.qiao.usermanagement.repository.UserRepository;
+import com.qiao.usermanagement.repository.specification.UserSpecification;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.CachePut;
@@ -71,7 +74,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public UserResponse createUser(UserRequest user) {
+    public UserResponse createUser(UserCreateReq user) {
 
         UserEntity entity = repository.save(
                 UserMapper.toEntity(user)
@@ -81,14 +84,12 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @CachePut(value = "users", key = "#id")
-    public UserResponse updateUser(Long id, UserRequest user) {
+    public UserResponse updateUser(Long id, UserUpdateReq user) {
 
         UserEntity updateUser = repository.findById(id).orElseThrow(
                 () -> new UserNotFoundException(id)
         );
-        updateUser.setName(user.name());
-        updateUser.setEmail(user.email());
-        updateUser.setAge(user.age());
+        UserMapper.updateEntity(user, updateUser);
 
         return UserMapper.toResponse(repository.save(updateUser));
     }
@@ -130,6 +131,32 @@ public class UserServiceImpl implements UserService {
                         .orElseThrow(() -> new UserNotFoundException(email))
         )
                 ;
+    }
+
+    @Override
+    public Page<UserResponse> searchUsers(
+            UserSearchRequest request
+            , Pageable pageable) {
+
+        validateSearchRequest(request);
+
+        return repository.findAll(
+                        UserSpecification.search(request)
+                        , pageable
+                )
+                .map(UserMapper::toResponse)
+                ;
+    }
+
+    private void validateSearchRequest(UserSearchRequest request) {
+
+        if (
+                request.minAge() != null
+                        && request.maxAge() != null
+                        && request.minAge() > request.maxAge()
+        ) {
+            throw new IllegalArgumentException("minAge cannot be greater than maxAge");
+        }
     }
 
 }

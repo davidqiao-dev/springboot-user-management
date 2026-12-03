@@ -1,6 +1,7 @@
 package com.qiao.usermanagement.exception;
 
 import com.qiao.usermanagement.common.ApiResponse;
+import jakarta.validation.ConstraintViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -17,5 +18,34 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(HttpStatus.NOT_FOUND)
                 .body(ApiResponse.failure(ex.getMessage()));
+    }
+
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ResponseEntity<ApiResponse<Void>>
+    handleConstraintViolationException(
+            ConstraintViolationException ex
+    ) {
+        return ResponseEntity
+                .badRequest()
+                .body(
+                        ApiResponse.failure(
+                                ex.getMessage()
+                        )
+                )
+                ;
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<ApiResponse<Void>>
+    handleIllegalArgumentException(
+            IllegalArgumentException ex
+    ) {
+        return ResponseEntity
+                .badRequest()
+                .body(
+                        ApiResponse.failure(
+                                ex.getMessage()
+                        )
+                );
     }
 }

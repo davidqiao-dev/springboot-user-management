@@ -17,15 +17,19 @@ public class UserEntity
     @Column(nullable = false, unique = true)
     private String email;
 
+    private String mobile;
+
     private Integer age;
 
     public UserEntity(
             String name,
             String email,
+            String mobile,
             Integer age
     ) {
         this.name = name;
         this.email = email;
+        this.mobile = mobile;
         this.age = age;
 
     }
@@ -55,6 +59,14 @@ public class UserEntity
 
     public void setEmail(String email) {
         this.email = email;
+    }
+
+    public String getMobile() {
+        return mobile;
+    }
+
+    public void setMobile(String mobile) {
+        this.mobile = mobile;
     }
 
     public Integer getAge() {

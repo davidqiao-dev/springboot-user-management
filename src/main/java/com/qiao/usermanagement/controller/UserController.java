@@ -1,17 +1,24 @@
 package com.qiao.usermanagement.controller;
 
 import com.qiao.usermanagement.common.ApiResponse;
-import com.qiao.usermanagement.model.UserRequest;
-import com.qiao.usermanagement.model.UserResponse;
+import com.qiao.usermanagement.dto.UserCreateReq;
+import com.qiao.usermanagement.dto.UserResponse;
+import com.qiao.usermanagement.dto.UserSearchRequest;
+import com.qiao.usermanagement.dto.UserUpdateReq;
 import com.qiao.usermanagement.service.UserService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
+@Validated
 @RestController
 @RequestMapping("/users")
 public class UserController {
@@ -31,7 +38,9 @@ public class UserController {
     }
 
     @PostMapping
-    public ResponseEntity<ApiResponse<UserResponse>> createUser(@Valid @RequestBody UserRequest user) {
+    public ResponseEntity<ApiResponse<UserResponse>> createUser(
+            @Valid @RequestBody UserCreateReq user
+    ) {
 
         UserResponse createdUser = userService.createUser(user);
         return ResponseEntity
@@ -44,8 +53,10 @@ public class UserController {
     }
 
     @PutMapping("/{id}")
-    public ApiResponse<UserResponse> updateUser(@Valid @PathVariable Long id,
-                                                @RequestBody UserRequest user) {
+    public ApiResponse<UserResponse> updateUser(
+            @PathVariable Long id,
+            @Valid @RequestBody UserUpdateReq user
+    ) {
 
         return ApiResponse.success(
                 "User updated successfully",
@@ -82,12 +93,43 @@ public class UserController {
 
 
     @GetMapping("/search")
-    public ApiResponse<UserResponse> getUserByEmail(
-            @RequestParam String email
-    ){
+    public ApiResponse<Page<UserResponse>> searchUsers(
+            @RequestParam(required = false)
+            String name,
+            @RequestParam(required = false)
+            String email,
+            @RequestParam(required = false)
+            Integer minAge,
+            @RequestParam(required = false)
+            Integer maxAge,
+            @RequestParam(defaultValue = "0")
+            @Min(0)
+            int page,
+            @RequestParam(defaultValue = "10")
+            @Min(1)
+            @Max(100)
+            int size,
+            @RequestParam(defaultValue = "id")
+            String sortBy,
+            @RequestParam(defaultValue = "asc")
+            String direction
+    ) {
+
+        UserSearchRequest request =
+                new UserSearchRequest(
+                        name,
+                        minAge,
+                        maxAge,
+                        email
+                );
+        Sort sort = direction.equalsIgnoreCase("desc") ?
+                Sort.by(sortBy).descending()
+                : Sort.by(sortBy).ascending();
+
+        Pageable pageable = PageRequest.of(page, size, sort);
 
         return ApiResponse.success(
-                userService.getUserByEmail(email)
+                userService.searchUsers(request, pageable)
         );
     }
 }

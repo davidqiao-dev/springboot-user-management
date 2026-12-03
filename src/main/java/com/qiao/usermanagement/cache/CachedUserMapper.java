@@ -1,6 +1,6 @@
 package com.qiao.usermanagement.cache;
 
-import com.qiao.usermanagement.model.UserResponse;
+import com.qiao.usermanagement.dto.UserResponse;
 
 public class CachedUserMapper {
     private CachedUserMapper() {
@@ -11,6 +11,7 @@ public class CachedUserMapper {
                 user.id(),
                 user.name(),
                 user.email(),
+                user.mobile(),
                 user.age(),
                 true
         );
@@ -21,6 +22,7 @@ public class CachedUserMapper {
                 cachedUser.id(),
                 cachedUser.name(),
                 cachedUser.email(),
+                cachedUser.mobile(),
                 cachedUser.age(),
                 null,
                 null
@@ -29,6 +31,7 @@ public class CachedUserMapper {
 
     public static CachedUser fromNull(Long id) {
         return new CachedUser(id,
+                null,
                 null,
                 null,
                 null,

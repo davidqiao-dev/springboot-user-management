@@ -90,7 +90,7 @@
 [1m--- a/src/main/java/com/qiao/usermanagement/model/UserResponse.java[m
 [1m+++ b/src/main/java/com/qiao/usermanagement/model/UserResponse.java[m
 [36m@@ -1,5 +1,14 @@[m
- package com.qiao.usermanagement.model;[m
+ package com.qiao.usermanagement.dto;[m
  [m
 [31m-public record UserResponse(Long id, String name, String email, Integer age) {[m
 [32m+[m[32mimport java.time.LocalDateTime;[m

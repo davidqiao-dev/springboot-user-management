@@ -1,24 +1,20 @@
 package com.qiao.usermanagement.service;
 
 import com.qiao.usermanagement.config.RedisRetry;
+import com.qiao.usermanagement.dto.UserResponse;
+import com.qiao.usermanagement.dto.UserUpdateReq;
 import com.qiao.usermanagement.entity.UserEntity;
 import com.qiao.usermanagement.exception.UserNotFoundException;
-import com.qiao.usermanagement.model.UserRequest;
-import com.qiao.usermanagement.model.UserResponse;
 import com.qiao.usermanagement.repository.UserRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.aop.support.AopUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
-import org.springframework.context.ApplicationContext;
-import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.util.Objects;
 
@@ -50,6 +46,7 @@ public class UserServiceRedisCacheTest {
                 new UserEntity(
                         "Alice",
                         "alice" + System.nanoTime() + "@test.com",
+                        "13966668888",
                         18
                 )
         );
@@ -85,9 +82,10 @@ public class UserServiceRedisCacheTest {
     void shouldUpdateCacheAfterUpdate() {
 
         service.getUser(userId);
-        UserRequest updatedUser = new UserRequest(
+        UserUpdateReq updatedUser = new UserUpdateReq(
                 "Updated Name",
                 "updated@test.com",
+                "13966668888",
                 29
         );
 
@@ -106,13 +104,19 @@ public class UserServiceRedisCacheTest {
         assertThat(cachedUser)
                 .isNotNull()
         ;
-        assertThat(cachedUser.name())
-                .isEqualTo(updatedUser.name())
-        ;
+        try {
+            assertThat(cachedUser.name())
+                    .isEqualTo(updatedUser.name())
+            ;
+            assertThat(cachedUser.email())
+                    .isEqualTo(updatedUser.email())
+            ;
+        } catch (AssertionError e) {
+            log.error("updateUser cache error, userId={}", userId);
+            throw e;
+        }
 
-        assertThat(cachedUser.email())
-                .isEqualTo(updatedUser.email())
-        ;
+
     }
 
 
