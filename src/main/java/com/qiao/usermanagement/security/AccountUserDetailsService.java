@@ -12,7 +12,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 
-@Service
+@Service("accountUserDetailsService")
 public class AccountUserDetailsService implements UserDetailsService {
 
     private final AccountRepository accountRepository;

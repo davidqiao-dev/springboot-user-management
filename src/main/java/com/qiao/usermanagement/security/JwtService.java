@@ -4,11 +4,13 @@ import com.qiao.usermanagement.config.JwtProperties;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
+import java.util.function.Function;
 
 @Service
 public class JwtService {
@@ -46,9 +48,7 @@ public class JwtService {
 
     public String extractUsername(String token) {
 
-        return extractClaims(token)
-                .getSubject()
-                ;
+        return extractClaim(token, Claims::getSubject);
     }
 
     private Claims extractClaims(String token) {
@@ -61,20 +61,25 @@ public class JwtService {
                 ;
     }
 
-    public String extractRole(String token) {
+    public Role extractRole(String token) {
 
-        return extractClaims(token)
-                .get("role", String.class)
-                ;
+        return Role.valueOf(
+                extractClaim(token,
+                        claims -> claims.get("role", String.class)
+                )
+        );
     }
 
     public boolean isTokenValid(
             String token
-            , String username
+            , UserDetails userDetails
     ) {
-        String extractedUsername = extractUsername(token);
-        return username.equals(extractedUsername)
-                && !isTokenExpired(token)
+        return extractUsername(token)
+                .equals(
+                        userDetails.getUsername()
+                )
+                &&
+                !isTokenExpired(token)
                 ;
 
     }
@@ -86,5 +91,10 @@ public class JwtService {
                 .before(new Date())
                 ;
 
+    }
+
+    public <T> T extractClaim(String token, Function<Claims, T> resolver) {
+        Claims claims = extractClaims(token);
+        return resolver.apply(claims);
     }
 }

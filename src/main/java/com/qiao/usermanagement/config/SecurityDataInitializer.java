@@ -41,4 +41,59 @@ public class SecurityDataInitializer {
         };
 
     }
+
+    @Bean
+    public ApplicationRunner createUserAccount(
+            AccountRepository accountRepository,
+            PasswordEncoder passwordEncoder
+    ) {
+
+        return args ->
+        {
+            boolean exists = accountRepository
+                    .findByUsername("user")
+                    .isPresent();
+
+            if (exists) {
+                return;
+            }
+
+            AccountEntity user = new AccountEntity();
+            user.setUsername("user");
+            user.setPassword(
+                    passwordEncoder.encode("password")
+            );
+
+            user.setRole(Role.ROLE_USER);
+
+            accountRepository.save(user);
+
+
+        };
+    }
+
+    @Bean
+    public ApplicationRunner createMonitorAccount(
+            AccountRepository accountRepository,
+            PasswordEncoder passwordEncoder
+    ) {
+        return args ->
+        {
+            boolean exists = accountRepository
+                    .findByUsername("monitor")
+                    .isPresent();
+
+            if (exists) {
+                return;
+            }
+
+            AccountEntity monitor = new AccountEntity();
+            monitor.setUsername("monitor");
+            monitor.setPassword(passwordEncoder.encode("actuator"));
+
+            monitor.setRole(Role.ROLE_ACTUATOR);
+
+            accountRepository.save(monitor);
+        };
+    }
 }

@@ -108,7 +108,7 @@ class UserControllerIntegrationTest {
                         post("/users")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(userRequest))
-                                .with(user("admin"))
+                                .with(user("admin").roles("ADMIN"))
 
                 )
                 .andExpect(status().is2xxSuccessful())
@@ -145,7 +145,7 @@ class UserControllerIntegrationTest {
                         put("/users/" + userResponse.id())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(requestBody)
-                                .with(user("admin"))
+                                .with(user("admin").roles("ADMIN"))
 
 
                 )
@@ -164,7 +164,7 @@ class UserControllerIntegrationTest {
         createUser();
         mockMvc.perform(
                         delete("/users/" + userResponse.id())
-                                .with(user("admin"))
+                                .with(user("admin").roles("ADMIN"))
 
                 )
                 .andExpect(status().isNoContent())

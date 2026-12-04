@@ -6,6 +6,7 @@ import com.qiao.usermanagement.dto.UserResponse;
 import com.qiao.usermanagement.dto.UserSearchRequest;
 import com.qiao.usermanagement.dto.UserUpdateReq;
 import com.qiao.usermanagement.service.UserService;
+import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -15,6 +16,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -30,6 +32,13 @@ public class UserController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize(
+            "hasAnyRole('ADMIN', 'USER')"
+    )
+    @Operation(
+            summary = "获取用户",
+            description = "Required role: ADMIN, USER"
+    )
     public ApiResponse<UserResponse> getUser(@PathVariable Long id) {
 
         return ApiResponse.success(
@@ -38,6 +47,13 @@ public class UserController {
     }
 
     @PostMapping
+    @PreAuthorize(
+            "hasRole('ADMIN')"
+    )
+    @Operation(
+            summary = "创建用户",
+            description = "Required role: ADMIN"
+    )
     public ResponseEntity<ApiResponse<UserResponse>> createUser(
             @Valid @RequestBody UserCreateReq user
     ) {
@@ -53,6 +69,13 @@ public class UserController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize(
+            "hasRole('ADMIN')"
+    )
+    @Operation(
+            summary = "更新用户",
+            description = "Required role: ADMIN"
+    )
     public ApiResponse<UserResponse> updateUser(
             @PathVariable Long id,
             @Valid @RequestBody UserUpdateReq user
@@ -65,6 +88,13 @@ public class UserController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize(
+            "hasRole('ADMIN')"
+    )
+    @Operation(
+            summary = "删除用户",
+            description = "Required role: ADMIN"
+    )
     public ResponseEntity<Void> deleteUser(@PathVariable Long id) {
 
         userService.deleteUser(id);
@@ -72,6 +102,13 @@ public class UserController {
     }
 
     @GetMapping
+    @PreAuthorize(
+            "hasAnyRole('ADMIN', 'USER')"
+    )
+    @Operation(
+            summary = "获取用户列表",
+            description = "Required role: ADMIN, USER"
+    )
     public ApiResponse<Page<UserResponse>> getUsers(
             @RequestParam(defaultValue = "0")
             @Min(0)
@@ -93,6 +130,13 @@ public class UserController {
 
 
     @GetMapping("/search")
+    @PreAuthorize(
+            "hasAnyRole('ADMIN', 'USER')"
+    )
+    @Operation(
+            summary = "高级查询",
+            description = "Required role: ADMIN, USER"
+    )
     public ApiResponse<Page<UserResponse>> searchUsers(
             @RequestParam(required = false)
             String name,

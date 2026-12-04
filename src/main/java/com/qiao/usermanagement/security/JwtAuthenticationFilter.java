@@ -4,6 +4,7 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -24,7 +25,9 @@ public class JwtAuthenticationFilter
 
     public JwtAuthenticationFilter(
             JwtService jwtService
-            , UserDetailsService userDetailsService
+            ,
+            @Qualifier("accountUserDetailsService")
+            UserDetailsService userDetailsService
     ) {
 
         this.jwtService = jwtService;
@@ -38,7 +41,7 @@ public class JwtAuthenticationFilter
             FilterChain filterChain
     )
             throws ServletException, IOException {
-
+        logger.info("enter jwtAuthenticationFilter...");
         String authHeader = request.getHeader("Authorization");
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
             filterChain.doFilter(request, response);
@@ -46,7 +49,14 @@ public class JwtAuthenticationFilter
         }
 
         String token = authHeader.substring(7);
-        String username = jwtService.extractUsername(token);
+        String username = null;
+        try {
+            username = jwtService.extractUsername(token);
+        } catch (Exception ex) {
+            logger.error("Invalid JWT Token", ex);
+            filterChain.doFilter(request, response);
+            return;
+        }
 
         if (
                 username != null
@@ -57,7 +67,7 @@ public class JwtAuthenticationFilter
         ) {
 
             UserDetails userDetails = userDetailsService.loadUserByUsername(username);
-            boolean valid = jwtService.isTokenValid(token, userDetails.getUsername());
+            boolean valid = jwtService.isTokenValid(token, userDetails);
             if (valid) {
                 UsernamePasswordAuthenticationToken authentication
                         = new UsernamePasswordAuthenticationToken(

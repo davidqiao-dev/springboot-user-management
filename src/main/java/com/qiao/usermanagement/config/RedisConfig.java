@@ -38,8 +38,7 @@ public class RedisConfig {
 
     @Bean
     public RedisTemplate<String, CachedUser> redisTemplate(
-            RedisConnectionFactory redisConnectionFactory,
-            ObjectMapper objectMapper
+            RedisConnectionFactory redisConnectionFactory
     ) {
         RedisTemplate<String, CachedUser> redisTemplate = new RedisTemplate<>();
 

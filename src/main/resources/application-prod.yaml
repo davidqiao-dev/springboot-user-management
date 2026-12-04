@@ -2,3 +2,16 @@ app:
   admin:
     username: ${ADMIN_USERNAME}
     password: ${ADMIN_PASSWORD}
+
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info
+
+
+  endpoint:
+    health:
+      show-details: when-authorized
+      roles: ACTUATOR
