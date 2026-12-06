@@ -1,5 +1,7 @@
 package com.qiao.usermanagement.config;
 
+import com.qiao.usermanagement.exception.ApiAccessDeniedHandler;
+import com.qiao.usermanagement.exception.ApiAuthenticationEntryPoint;
 import com.qiao.usermanagement.security.JwtAuthenticationFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.security.autoconfigure.actuate.web.servlet.EndpointRequest;
@@ -22,6 +24,10 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+
+    private final ApiAccessDeniedHandler accessDeniedHandler;
+
+    private final ApiAuthenticationEntryPoint authenticationEntryPoint;
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -56,6 +62,12 @@ public class SecurityConfig {
                         jwtAuthenticationFilter
                         , UsernamePasswordAuthenticationFilter.class
 
+                )
+                .exceptionHandling(
+                        exception ->
+                                exception
+                                        .accessDeniedHandler(accessDeniedHandler)
+                                        .authenticationEntryPoint(authenticationEntryPoint)
                 )
         ;
 

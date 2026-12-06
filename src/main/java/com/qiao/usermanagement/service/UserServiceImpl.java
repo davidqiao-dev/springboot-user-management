@@ -5,6 +5,8 @@ import com.qiao.usermanagement.cache.CachedUserMapper;
 import com.qiao.usermanagement.dto.UserSearchRequest;
 import com.qiao.usermanagement.dto.UserUpdateReq;
 import com.qiao.usermanagement.entity.UserEntity;
+import com.qiao.usermanagement.exception.BadRequestException;
+import com.qiao.usermanagement.exception.DuplicateEmailException;
 import com.qiao.usermanagement.exception.UserNotFoundException;
 import com.qiao.usermanagement.mapper.UserMapper;
 import com.qiao.usermanagement.dto.UserCreateReq;
@@ -76,6 +78,14 @@ public class UserServiceImpl implements UserService {
     @Override
     public UserResponse createUser(UserCreateReq user) {
 
+        if (
+                repository.existsByEmail(
+                        user.email()
+                )
+        ) {
+            throw new DuplicateEmailException(user.email());
+        }
+
         UserEntity entity = repository.save(
                 UserMapper.toEntity(user)
         );
@@ -91,6 +101,13 @@ public class UserServiceImpl implements UserService {
         );
         UserMapper.updateEntity(user, updateUser);
 
+        if (
+                !user.email().equals(updateUser.getEmail())
+                        &&
+                        repository.existsByEmail(user.email())
+        ) {
+            throw new DuplicateEmailException(user.email());
+        }
         return UserMapper.toResponse(repository.save(updateUser));
     }
 
@@ -155,7 +172,7 @@ public class UserServiceImpl implements UserService {
                         && request.maxAge() != null
                         && request.minAge() > request.maxAge()
         ) {
-            throw new IllegalArgumentException("minAge cannot be greater than maxAge");
+            throw new BadRequestException("minAge cannot be greater than maxAge");
         }
     }
 
