@@ -6,6 +6,7 @@ import jakarta.validation.ConstraintViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authorization.AuthorizationDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -177,7 +178,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(
             AuthorizationDeniedException.class
     )
-    ProblemDetail handleAutorizationDenied(
+    ProblemDetail handleAuthorizationDenied(
             AuthorizationDeniedException ex,
             HttpServletRequest request
     ) {
@@ -188,6 +189,22 @@ public class GlobalExceptionHandler {
                         "You do not have permission to access this resource",
                         request
                 );
+    }
+
+
+    @ExceptionHandler(
+            HttpMessageNotReadableException.class
+    )
+    public ProblemDetail handleHttpMessageNotReadableException(
+            HttpMessageNotReadableException ex,
+            HttpServletRequest request
+    ) {
+        return ProblemDetails.of(
+                HttpStatus.BAD_REQUEST,
+                "Malformed JSON Request",
+                "Request body is invalid JSON",
+                request
+        );
     }
 
     @ExceptionHandler(

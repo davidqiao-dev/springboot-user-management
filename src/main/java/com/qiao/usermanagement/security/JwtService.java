@@ -2,6 +2,7 @@ package com.qiao.usermanagement.security;
 
 import com.qiao.usermanagement.config.JwtProperties;
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -74,13 +75,18 @@ public class JwtService {
             String token
             , UserDetails userDetails
     ) {
-        return extractUsername(token)
-                .equals(
-                        userDetails.getUsername()
-                )
-                &&
-                !isTokenExpired(token)
-                ;
+        try {
+            return extractUsername(token)
+                    .equals(
+                            userDetails.getUsername()
+                    )
+                    &&
+                    !isTokenExpired(token)
+                    ;
+        } catch (JwtException e) {
+            return false;
+        }
+
 
     }
 

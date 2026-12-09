@@ -1,4 +1,4 @@
-package com.qiao.usermanagement.exception;
+package com.qiao.usermanagement.integration;
 
 import com.jayway.jsonpath.JsonPath;
 import com.qiao.usermanagement.config.AdminProperties;
@@ -22,6 +22,7 @@ public abstract class AbstractIntegrationTest {
 
     protected static final String USER_PASSWORD = "password";
 
+    protected String email = "tom" + System.nanoTime() + "@test.com";
     @Autowired
     protected MockMvc mockMvc;
 
@@ -73,5 +74,37 @@ public abstract class AbstractIntegrationTest {
                         , "$.data.accessToken"
                 )
                 ;
+    }
+
+    protected String createUser()
+            throws Exception {
+
+        return
+                mockMvc.perform(
+                                post("/users")
+                                        .contentType(MediaType.APPLICATION_JSON)
+                                        .content(
+                                                """
+                                                        {
+                                                        "name": "Tom",
+                                                        "email": "%s",
+                                                        "mobile": "12966668888",
+                                                        "age": 29
+                                                        }
+                                                        """
+                                                        .formatted(email)
+                                        )
+                                        .header("Authorization", "Bearer " + adminToken())
+                        )
+                        .andExpect(
+                                status().isCreated()
+                        )
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString()
+
+                ;
+
+
     }
 }

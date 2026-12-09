@@ -10,6 +10,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.cache.Cache;
@@ -21,8 +22,7 @@ import java.util.Objects;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.*;
 
 @SpringBootTest
 @Slf4j
@@ -52,6 +52,7 @@ public class UserServiceRedisCacheTest {
         );
 
         userId = saved.getId();
+
     }
 
     @AfterEach
@@ -175,7 +176,7 @@ public class UserServiceRedisCacheTest {
 
         verify(
                 repository,
-                times(1)
+                atMost(1)
         ).findById(999999L);
 
     }

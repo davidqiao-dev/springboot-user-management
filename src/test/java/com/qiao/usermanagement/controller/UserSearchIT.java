@@ -1,30 +1,25 @@
 package com.qiao.usermanagement.controller;
 
 import com.qiao.usermanagement.entity.UserEntity;
+import com.qiao.usermanagement.integration.AbstractIntegrationTest;
 import com.qiao.usermanagement.repository.UserRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.test.web.servlet.MockMvc;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest
-@AutoConfigureMockMvc
-public class UserSearchIntegrationTest {
+public class UserSearchIT
+        extends AbstractIntegrationTest {
 
     @Autowired
     private UserRepository repository;
 
-    @Autowired
-    private MockMvc mockMvc;
-
-    private UserEntity createUser(
+    private UserEntity userBuilder(
             String name,
             String email,
             String mobile,
@@ -44,7 +39,7 @@ public class UserSearchIntegrationTest {
 
         repository.deleteAll();
         repository.save(
-                createUser(
+                userBuilder(
                         "David",
                         "david@test.com",
                         "david123",
@@ -53,7 +48,7 @@ public class UserSearchIntegrationTest {
         );
 
         repository.save(
-                createUser(
+                userBuilder(
                         "Tom",
                         "tom@test.com",
                         "tom123",
@@ -62,7 +57,7 @@ public class UserSearchIntegrationTest {
         );
 
         repository.save(
-                createUser(
+                userBuilder(
                         "David Smith",
                         "david.smith@test.com",
                         "david123",
@@ -103,8 +98,8 @@ public class UserSearchIntegrationTest {
                 )
                 .andExpect(status().isOk())
                 .andExpect(
-                        jsonPath("$.data.content[0].name")
-                                .value("Tom")
+                        jsonPath("$.data.content[0].email")
+                                .value("tom@test.com")
                 )
 
         ;
@@ -112,37 +107,102 @@ public class UserSearchIntegrationTest {
 
 
     @Test
+    void shouldSearchByMinAge()
+            throws Exception {
+        mockMvc.perform(
+                        get("/users/search")
+                                .with(user("admin"))
+                                .param("minAge", "19")
+                )
+                .andExpect(status().isOk())
+                .andExpect(
+                        jsonPath("$.data.content.length()")
+                                .value(2)
+                )
+        ;
+
+    }
+
+    @Test
+    void shouldSearchByMaxAge()
+            throws Exception {
+
+        mockMvc.perform(
+                        get("/users/search")
+                                .with(user("admin"))
+                                .param("maxAge", "19")
+                )
+                .andExpect(status().isOk())
+                .andExpect(
+                        jsonPath("$.data.content.length()")
+                                .value(2)
+                )
+        ;
+
+    }
+
+    @Test
     void shouldSearchByAgeRange() throws Exception {
 
         mockMvc.perform(
                         get("/users/search")
-                                .param("minAge", "18")
-                                .param("maxAge", "20")
+                                .param("minAge", "19")
+                                .param("maxAge", "19")
                                 .with(user("admin"))
 
                 )
                 .andExpect(status().isOk())
                 .andExpect(
                         jsonPath("$.data.content.length()")
-                                .value(3)
+                                .value(1)
                 );
     }
 
     @Test
-    void shouldReturnPagenatedResult() throws Exception {
+    void shouldSearchByCombinedCriteria()
+            throws Exception {
+        mockMvc.perform(
+                        get("/users/search")
+                                .with(user("admin"))
+                                .param("name", "tom")
+                                .param("minAge", "18")
+
+                )
+                .andExpect(
+                        status().isOk()
+                )
+                .andExpect(
+                        jsonPath("$.data.content.length()")
+                                .value(1)
+                )
+                .andExpect(
+                        jsonPath("$.data.content[0].name")
+                                .value("Tom")
+                )
+        ;
+
+    }
+
+    @Test
+    void shouldReturnPagedResult() throws Exception {
 
         mockMvc.perform(
                         get("/users/search")
                                 .param("page", "0")
-                                .param("size", "1")
+                                .param("size", "2")
                                 .with(user("admin"))
 
                 )
                 .andExpect(status().isOk())
                 .andExpect(
                         jsonPath("$.data.size")
-                                .value(1)
-                );
+                                .value(2)
+                )
+                .andExpect(
+                        jsonPath("$.data.content.length()")
+                                .value(2)
+                )
+        ;
     }
 
     @Test

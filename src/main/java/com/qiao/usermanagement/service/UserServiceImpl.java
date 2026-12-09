@@ -43,7 +43,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    @Cacheable(value = "users", key = "#p0")
+    @Cacheable(value = "users", key = "#id")
     public UserResponse getUser(Long id) {
 
 
