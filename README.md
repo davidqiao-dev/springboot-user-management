@@ -5,6 +5,29 @@
 一个基于 Spring Boot 的企业级用户管理系统示例项目，涵盖用户管理、JWT 认证授权、RBAC 权限控制、Redis 缓存、动态条件查询、统一异常处理、集成测试与单元测试等核心实践。
 
 ## 项目特性
+## Features
+
+✅ JWT Authentication
+
+✅ RBAC Authorization
+
+✅ Redis Cache
+
+✅ Dynamic Search (JPA Specification)
+
+✅ Global Exception Handling
+
+✅ Integration Testing
+
+✅ JaCoCo Coverage
+
+## 项目截图
+### Swagger UI
+![swagger](docs/images/swagger.png)
+### JaCoCo Report
+![jacoco](docs/images/jacoco.png)
+### Redis Cache Test
+![redis-cache-test](docs/images/redis-cache-test.png)
 
 ### 用户管理
 - 用户创建
