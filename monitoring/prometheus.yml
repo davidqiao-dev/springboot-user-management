@@ -1,0 +1,17 @@
+global:
+
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: springboot
+
+    metrics_path: /actuator/prometheus
+
+    basic_auth:
+      username: "monitor"
+      password: "actuator"
+    static_configs:
+
+      - targets:
+#          - app:8080
+          - "host.docker.internal:8080"

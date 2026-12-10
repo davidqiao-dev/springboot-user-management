@@ -7,19 +7,39 @@
 ## 项目特性
 ## Features
 
-✅ JWT Authentication
+✅ Spring Boot 4
 
-✅ RBAC Authorization
+✅ Java 21
+
+✅ Spring Security
+
+✅ JWT
+
+✅ RBAC
+
+✅ JPA Specification
 
 ✅ Redis Cache
 
-✅ Dynamic Search (JPA Specification)
+✅ Flyway
 
-✅ Global Exception Handling
+✅ Swagger/OpenAPI
 
-✅ Integration Testing
+✅ ProblemDetail
 
-✅ JaCoCo Coverage
+✅ Integration Test
+
+✅ Unit Test
+
+✅ Dockerfile
+
+✅ Docker Compose
+
+✅ GitHub Actions
+
+✅ JaCoCo
+
+✅ README
 
 ## 项目截图
 ### Swagger UI
@@ -28,6 +48,11 @@
 ![jacoco](docs/images/jacoco.png)
 ### Redis Cache Test
 ![redis-cache-test](docs/images/redis-cache-test.png)
+
+###
+![grafana](docs/images/grafana.png)
+
+
 
 ### 用户管理
 - 用户创建
